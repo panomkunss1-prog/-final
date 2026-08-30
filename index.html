@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Osiss Portfolio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#0f172a;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app{max-width:560px;margin:auto;min-height:100vh;padding:16px 14px 96px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:22px;margin:0}.sub,.muted{font-size:12px;color:#64748b}.card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 4px 18px #0f172a0a}
+.hero{background:#0f172a;color:white}.hero .muted,.hero .sub{color:#cbd5e1}.value{font-size:30px;font-weight:850}.bigpl{font-size:19px;font-weight:800;margin-top:5px}.pos{color:#16a34a}.neg{color:#dc2626}.hero .pos{color:#86efac}.hero .neg{color:#fca5a5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.label{font-size:11px;color:#64748b}.hero .label{color:#cbd5e1}.mini{font-size:19px;font-weight:800;margin-top:3px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.stock{padding:13px 0;border-bottom:1px solid #eef2f7}.stock:last-child{border-bottom:0}
+.symbol{font-weight:850;font-size:16px}.name{font-size:12px;color:#64748b}.right{text-align:right}.amount{font-weight:800}.small{font-size:11px;color:#64748b}
+button{border:0;border-radius:11px;padding:10px 13px;font-weight:750;background:#0f172a;color:white}button.secondary{background:#e2e8f0;color:#0f172a}.danger{background:#fee2e2!important;color:#b91c1c!important}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:inherit;margin-top:4px}
+.form{display:grid;gap:10px}.actions{display:flex;gap:7px;justify-content:flex-end}.hidden{display:none}
+canvas{width:100%;height:200px;background:#f8fafc;border-radius:12px}.note{font-size:11px;color:#64748b;line-height:1.5}
+.tabs{display:flex;gap:8px;margin:10px 0}.tabs button{flex:1}.active{background:#0f172a!important;color:#fff!important}
+.footer{position:fixed;bottom:0;left:0;right:0;padding:10px 14px;background:#ffffffed;border-top:1px solid #e5e7eb;backdrop-filter:blur(10px);z-index:5}.footer button{width:100%;max-width:532px;display:block;margin:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px 4px;border-bottom:1px solid #eef2f7;text-align:right}th:first-child,td:first-child{text-align:left}
+.badge{display:inline-block;border-radius:99px;padding:3px 7px;font-size:10px;background:#e2e8f0}.warn{background:#fef3c7;color:#92400e}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top"><div><h1>📈 Osiss Portfolio</h1><div class="sub">US Stock Portfolio · Final</div></div><button class="secondary" onclick="exportData()">สำรองข้อมูล</button></div>
+
+<div class="card hero">
+ <div class="label">มูลค่าพอร์ต</div><div id="mv" class="value">฿0.00</div>
+ <div id="pl" class="bigpl">กำไร/ขาดทุน ฿0.00 (0.00%)</div>
+ <div class="grid" style="margin-top:16px">
+  <div><div class="label">ต้นทุนสุทธิ</div><div id="cost" style="font-weight:800">฿0.00</div></div>
+  <div><div class="label">จำนวนหุ้น</div><div id="positions" style="font-weight:800">0</div></div>
+ </div>
+</div>
+
+<div class="grid">
+ <div class="card"><div class="label">กำไรสูงสุด</div><div id="best" class="mini pos">—</div></div>
+ <div class="card"><div class="label">ขาดทุนสูงสุด</div><div id="worst" class="mini neg">—</div></div>
+</div>
+
+<div class="tabs"><button id="tabHold" class="active" onclick="showTab('hold')">พอร์ต</button><button id="tabTx" class="secondary" onclick="showTab('tx')">รายการซื้อ</button></div>
+
+<section id="hold">
+<div class="card"><div class="row"><b>หุ้นที่ถือ</b><span class="muted">มูลค่าปัจจุบัน</span></div><div id="list"></div></div>
+<div class="card"><div class="row"><b>📊 สัดส่วนพอร์ต</b><span class="muted">ตามมูลค่าปัจจุบัน</span></div><canvas id="chart" width="900" height="400"></canvas></div>
+</section>
+
+<section id="tx" class="hidden">
+<div class="card"><div class="row"><b>ประวัติธุรกรรม</b><span class="muted">ซื้อ / ขาย / ปันผล</span></div><div id="txList"></div></div>
+</section>
+
+<div id="formCard" class="card hidden">
+ <b id="formTitle">เพิ่มรายการซื้อ</b>
+ <form class="form" onsubmit="saveTx(event)" style="margin-top:10px">
+  <input type="hidden" id="editTx">
+  <label>ประเภท<select id="type"><option value="BUY">ซื้อ</option><option value="SELL">ขาย</option><option value="DIVIDEND">เงินปันผล</option></select></label>
+  <label>หุ้น<input id="symbol" required placeholder="AAPL"></label>
+  <div class="grid"><label>จำนวนหุ้น<input id="qty" type="number" step="0.000001" min="0" required></label><label>ราคา/หุ้น USD<input id="price" type="number" step="0.000001" min="0" required></label></div>
+  <div class="grid"><label>USD/THB<input id="fx" type="number" step="0.0001" min="0" value="32" required></label><label>วันที่<input id="date" type="date" required></label></div>
+  <label>ค่าธรรมเนียม (บาท)<input id="fee" type="number" step="0.01" min="0" value="0"></label>
+  <div class="actions"><button type="button" class="secondary" onclick="closeForm()">ยกเลิก</button><button>บันทึก</button></div>
+ </form>
+</div>
+
+<div class="card">
+ <b>⚙️ ข้อมูลพอร์ต</b>
+ <div class="note" style="margin-top:8px">
+ ราคาปัจจุบันของหุ้นและค่า USD/THB ในระบบนี้ต้องมาจากข้อมูลที่คุณกรอกหรืออัปเดตเอง ระบบไม่แอบอ้างว่าเป็น Real-time หากยังไม่ได้เชื่อมแหล่งข้อมูลตลาดจริง
+ </div>
+ <div class="actions" style="margin-top:10px"><button class="secondary" onclick="backupDownload()">Export JSON</button><button class="secondary" onclick="importFile.click()">Import JSON</button><button class="danger" onclick="clearAll()">ล้างข้อมูล</button></div>
+ <input id="importFile" class="hidden" type="file" accept=".json" onchange="importData(event)">
+</div>
+</div>
+<div class="footer"><button onclick="openForm()">＋ เพิ่มธุรกรรม</button></div>
+
+<script>
+const KEY="osiss_portfolio_final";
+let state=JSON.parse(localStorage.getItem(KEY)||'{"tx":[],"prices":{}}');
+if(!state.tx)state.tx=[]; if(!state.prices)state.prices={};
+const thb=n=>new Intl.NumberFormat("th-TH",{style:"currency",currency:"THB",maximumFractionDigits:2}).format(n||0);
+const p=n=>(n>=0?"+":"")+n.toFixed(2)+"%";
+const today=()=>new Date().toISOString().slice(0,10);
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function openForm(){formCard.classList.remove("hidden");date.value=today();symbol.focus();scrollTo(0,document.body.scrollHeight)}
+function closeForm(){formCard.classList.add("hidden");document.querySelector("form").reset();editTx.value="";fx.value="32";date.value=today();formTitle.textContent="เพิ่มรายการซื้อ"}
+function saveTx(e){e.preventDefault();let id=editTx.value||crypto.randomUUID();let t={id,type:type.value,symbol:symbol.value.trim().toUpperCase(),qty:+qty.value,price:+price.value,fx:+fx.value,date:date.value,fee:+fee.value};let i=state.tx.findIndex(x=>x.id===id);if(i>=0)state.tx[i]=t;else state.tx.push(t);save();closeForm()}
+function calc(){
+ let map={}; state.tx.forEach(t=>{let s=t.symbol;if(!map[s])map[s]={symbol:s,qty:0,cost:0,fees:0,div:0,avg:0};
+ if(t.type==="BUY"){map[s].qty+=t.qty;map[s].cost+=t.qty*t.price*t.fx}
+ if(t.type==="SELL"){let old=map[s].qty;let avg=old?map[s].cost/old:0;map[s].cost-=t.qty*avg;map[s].qty-=t.qty}
+ if(t.type==="DIVIDEND")map[s].div+=t.qty*t.price*t.fx;
+ map[s].fees+=t.fee;
+ });
+ Object.values(map).forEach(x=>{x.cost+=x.fees;x.avg=x.qty?x.cost/x.qty:0;x.current=state.prices[x.symbol]?.price||0;x.fx=state.prices[x.symbol]?.fx||32;x.value=x.qty*x.current*x.fx;x.pl=x.value-x.cost;x.pct=x.cost?x.pl/x.cost*100:0});
+ return Object.values(map).filter(x=>x.qty>0.0000001);
+}
+function render(){
+ let arr=calc(),cost=arr.reduce((a,x)=>a+x.cost,0),value=arr.reduce((a,x)=>a+x.value,0),pl=value-cost,pp=cost?pl/cost*100:0;
+ mv.textContent=thb(value);costEl=document.getElementById("cost");costEl.textContent=thb(cost);positions.textContent=arr.length;
+ plEl=document.getElementById("pl");plEl.textContent=`กำไร/ขาดทุน ${thb(pl)} (${p(pp)})`;plEl.className="bigpl "+(pl>=0?"pos":"neg");
+ let best=arr.slice().sort((a,b)=>b.pl-a.pl)[0],worst=arr.slice().sort((a,b)=>a.pl-b.pl)[0];bestEl=document.getElementById("best");worstEl=document.getElementById("worst");bestEl.textContent=best?`${best.symbol} ${thb(best.pl)}`:"—";worstEl.textContent=worst?`${worst.symbol} ${thb(worst.pl)}`:"—";
+ list.innerHTML=arr.length?arr.map(x=>`<div class="stock"><div class="row"><div><div class="symbol">${esc(x.symbol)}</div><div class="small">${x.qty.toFixed(6)} หุ้น · ต้นทุนเฉลี่ย ${thb(x.avg)}</div></div><div class="right"><div class="amount">${thb(x.value)}</div><div class="${x.pl>=0?'pos':'neg'}" style="font-weight:800">${thb(x.pl)} (${p(x.pct)})</div></div></div><div class="actions" style="margin-top:8px"><button class="secondary" onclick="setPrice('${x.symbol}')">อัปเดตราคา</button><button class="secondary" onclick="showSymbolTx('${x.symbol}')">รายการ</button></div></div>`).join(""):`<div class="muted" style="text-align:center;padding:25px">ยังไม่มีหุ้นในพอร์ต</div>`;
+ txList.innerHTML=state.tx.length?state.tx.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<div class="stock"><div class="row"><div><b>${esc(t.symbol)}</b> <span class="badge">${t.type}</span><div class="small">${t.date} · ${t.qty} @ $${t.price} · FX ${t.fx}</div></div><div class="right"><b>${thb(t.qty*t.price*t.fx)}</b><div class="small">Fee ${thb(t.fee)}</div></div></div><div class="actions"><button class="secondary" onclick="editTxItem('${t.id}')">แก้ไข</button><button class="danger" onclick="delTx('${t.id}')">ลบ</button></div></div>`).join(""):`<div class="muted" style="text-align:center;padding:25px">ยังไม่มีธุรกรรม</div>`;
+ drawChart(arr);
+}
+function setPrice(sym){let old=state.prices[sym]||{};let pr=prompt(`ราคาปัจจุบันของ ${sym} (USD)`,old.price||"");if(pr===null)return;let fxv=prompt("USD/THB",old.fx||32);if(fxv===null)return;state.prices[sym]={price:+pr,fx:+fxv,updatedAt:new Date().toISOString()};save()}
+function showSymbolTx(sym){showTab("tx");alert(`กำลังดูรายการของ ${sym}\\nใช้รายการซื้อด้านล่างเพื่อแก้ไขข้อมูล`)}
+function editTxItem(id){let t=state.tx.find(x=>x.id===id);if(!t)return;editTx.value=t.id;type.value=t.type;symbol.value=t.symbol;qty.value=t.qty;price.value=t.price;fx.value=t.fx;date.value=t.date;fee.value=t.fee;formTitle.textContent="แก้ไขธุรกรรม";formCard.classList.remove("hidden");scrollTo(0,document.body.scrollHeight)}
+function delTx(id){if(confirm("ลบธุรกรรมนี้ใช่ไหม?")){state.tx=state.tx.filter(x=>x.id!==id);save()}}
+function showTab(tab){let h=tab==="hold";document.getElementById("hold").classList.toggle("hidden",!h);document.getElementById("tx").classList.toggle("hidden",h);tabHold.className=h?"active":"secondary";tabTx.className=h?"secondary":"active"}
+function drawChart(arr){let c=document.getElementById("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);if(!arr.length){ctx.fillStyle="#94a3b8";ctx.font="26px system-ui";ctx.textAlign="center";ctx.fillText("ยังไม่มีข้อมูล",w/2,h/2);return}let total=arr.reduce((a,x)=>a+x.value,0)||1;let bw=Math.max(45,Math.min(120,(w-80)/arr.length-12));arr.forEach((x,i)=>{let bh=(x.value/total)*(h-90),xx=40+i*((w-80)/arr.length);ctx.fillStyle="#0f172a";ctx.fillRect(xx,h-55-bh,bw,bh);ctx.fillStyle="#0f172a";ctx.font="20px system-ui";ctx.textAlign="center";ctx.fillText(x.symbol,xx+bw/2,h-20)})}
+function esc(x){return String(x).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function backupDownload(){let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="osiss_portfolio_backup.json";a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.tx||!Array.isArray(x.tx))throw 0;state=x;save();alert("นำเข้าข้อมูลสำเร็จ")}catch{alert("ไฟล์ไม่ถูกต้อง")}};r.readAsText(f)}
+function exportData(){backupDownload()}
+function clearAll(){if(confirm("ลบข้อมูลพอร์ตทั้งหมดจากเครื่องนี้ใช่ไหม?")){state={tx:[],prices:{}};save()}}
+render();
+</script>
+</body></html>
